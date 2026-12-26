@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 1.0.3 - Upcoming
+
+* Fixed signatures for URIs with a fragment, user info, or an empty path
+
 ## 1.0.2 - 2026-11-22
 
 * Fixed the `query` request method replacing a custom `Host` header

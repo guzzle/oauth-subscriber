@@ -7,6 +7,7 @@ namespace GuzzleHttp\Subscriber\Oauth;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\DiagnosticValue;
 use GuzzleHttp\Psr7\Query;
+use GuzzleHttp\Psr7\UriNormalizer;
 use GuzzleHttp\Psr7\Utils;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -305,9 +306,11 @@ class Oauth1
         #[\SensitiveParameter]
         array $params
     ): string {
-        // Remove query params from URL. Ref: Spec: 9.1.2.
+        // Only the scheme, host, port and path are signed. Ref: Spec: 9.1.2.
+        $uri = $request->getUri()->withUserInfo('')->withQuery('')->withFragment('');
+
         return Utils::asciiToUpper($request->getMethod())
-            .'&'.rawurlencode((string) $request->getUri()->withQuery(''))
+            .'&'.rawurlencode((string) UriNormalizer::normalize($uri, UriNormalizer::CONVERT_EMPTY_PATH))
             .'&'.rawurlencode(Query::build($params));
     }
 
