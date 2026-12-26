@@ -3,6 +3,7 @@
 ## 0.9.8 - Upcoming
 
 * Fixed signatures for URIs with a fragment, user info, or an empty path
+* Fixed form bodies on retried requests and from non-seekable streams
 
 ## 0.9.7 - 2026-11-22
 
