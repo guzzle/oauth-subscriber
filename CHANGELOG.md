@@ -6,9 +6,10 @@
 * Require `guzzlehttp/guzzle` ^9.0, `guzzlehttp/promises` ^4.0, and `guzzlehttp/psr7` ^4.0
 * Changed `PLAINTEXT` signatures to send the consumer and token secrets
 
-## 1.0.3 - Upcoming
+## 1.0.3 - 2026-12-26
 
 * Fixed signatures for URIs with a fragment, user info, or an empty path
+* Fixed form bodies on retried requests and from non-seekable streams
 
 ## 1.0.2 - 2026-11-22
 
