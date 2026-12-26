@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace GuzzleHttp\Tests\Oauth1;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Psr7\AppendStream;
+use GuzzleHttp\Psr7\NoSeekStream;
 use GuzzleHttp\Psr7\Query;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use GuzzleHttp\Psr7\Utils;
 use GuzzleHttp\Server\Server;
 use GuzzleHttp\Subscriber\Oauth\Oauth1;
 use PHPUnit\Framework\Assert;
@@ -139,6 +143,40 @@ class Oauth1Test extends TestCase
         $this->assertSame($expected, $oauth->getSignature($exact, $params));
         $this->assertSame($expected, $oauth->getSignature($parameterized, $params));
         $this->assertSame($expected, $oauth->getSignature($uppercase, $params));
+    }
+
+    public function testSignsFormBodyFromStart(): void
+    {
+        $oauth = new Oauth1($this->config);
+        $request = new Request(
+            'POST',
+            'https://httpbin.org/post',
+            ['Content-Type' => 'application/x-www-form-urlencoded'],
+            'foo=bar'
+        );
+
+        $signature = $oauth->getSignature($request, []);
+
+        $this->assertSame($signature, $oauth->getSignature($request, []));
+
+        $body = new AppendStream([new NoSeekStream(Utils::streamFor('foo=bar'))]);
+
+        $this->assertSame($signature, $oauth->getSignature($request->withBody($body), []));
+    }
+
+    public function testSendsNonSeekableFormBody(): void
+    {
+        $mock = new MockHandler([new Response()]);
+        $stack = new HandlerStack($mock);
+        $stack->push(new Oauth1($this->config));
+
+        (new Client(['handler' => $stack]))->post('https://httpbin.org/post', [
+            'auth' => 'oauth',
+            'headers' => ['Content-Type' => 'application/x-www-form-urlencoded'],
+            'body' => new NoSeekStream(Utils::streamFor('foo=bar')),
+        ]);
+
+        $this->assertSame('foo=bar', (string) $mock->getLastRequest()->getBody());
     }
 
     public function testSignsBareFormBodyParametersAsEmptyValues(): void

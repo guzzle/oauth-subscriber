@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GuzzleHttp\Subscriber\Oauth;
 
+use GuzzleHttp\Psr7\CachingStream;
 use GuzzleHttp\Psr7\Query;
 use GuzzleHttp\Psr7\UriNormalizer;
 use GuzzleHttp\Psr7\Utils;
@@ -143,6 +144,11 @@ class Oauth1
      */
     private static function onBefore(RequestInterface $request, array $config): RequestInterface
     {
+        // Signing reads the form body, which must still be sent afterwards
+        if (self::hasFormBody($request) && !$request->getBody()->isSeekable()) {
+            $request = $request->withBody(new CachingStream($request->getBody()));
+        }
+
         $oauthparams = self::getOauthParams($config);
 
         $oauthparams['oauth_signature'] = self::getSignatureWithConfig($request, $oauthparams, $config);
@@ -193,12 +199,13 @@ class Oauth1
     private static function getSignatureWithConfig(RequestInterface $request, array $params, array $config): string
     {
         // Add POST fields if the request uses POST fields and no files
-        $contentType = $request->getHeaderLine('Content-Type');
-        $mediaType = Utils::asciiToLower(trim(explode(';', $contentType, 2)[0], " \n\r\t\0\x0B"));
+        if (self::hasFormBody($request)) {
+            $body = $request->getBody();
+            if ($body->isSeekable()) {
+                $body->rewind();
+            }
 
-        if ($mediaType === 'application/x-www-form-urlencoded') {
-            $body = Query::parse($request->getBody()->getContents());
-            $params += $body;
+            $params += Query::parse($body->getContents());
         }
 
         // Parse & add query string parameters as base string parameters
@@ -233,6 +240,14 @@ class Oauth1
         }
 
         return base64_encode($signature);
+    }
+
+    private static function hasFormBody(RequestInterface $request): bool
+    {
+        $contentType = $request->getHeaderLine('Content-Type');
+        $mediaType = Utils::asciiToLower(trim(explode(';', $contentType, 2)[0], " \n\r\t\0\x0B"));
+
+        return $mediaType === 'application/x-www-form-urlencoded';
     }
 
     /**
