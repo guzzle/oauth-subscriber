@@ -187,6 +187,11 @@ class Oauth1
         #[\SensitiveParameter]
         array $config
     ): RequestInterface {
+        // Signing reads the form body, which must still be sent afterwards
+        if (self::hasFormBody($request) && !$request->getBody()->isSeekable()) {
+            $request = $request->withBody(Utils::streamFor($request->getBody()->getContents()));
+        }
+
         $oauthparams = self::getOauthParams($config);
 
         $oauthparams['oauth_signature'] = self::getSignatureWithConfig($request, $oauthparams, $config);
@@ -246,12 +251,13 @@ class Oauth1
         array $config
     ): string {
         // Add POST fields if the request uses POST fields and no files
-        $contentType = $request->getHeaderLine('Content-Type');
-        $mediaType = Utils::asciiToLower(trim(explode(';', $contentType, 2)[0], " \t"));
+        if (self::hasFormBody($request)) {
+            $body = $request->getBody();
+            if ($body->isSeekable()) {
+                $body->rewind();
+            }
 
-        if ($mediaType === 'application/x-www-form-urlencoded') {
-            $body = Query::parse($request->getBody()->getContents());
-            $params += $body;
+            $params += Query::parse($body->getContents());
         }
 
         // Parse & add query string parameters as base string parameters
@@ -286,6 +292,14 @@ class Oauth1
         }
 
         return base64_encode($signature);
+    }
+
+    private static function hasFormBody(RequestInterface $request): bool
+    {
+        $contentType = $request->getHeaderLine('Content-Type');
+        $mediaType = Utils::asciiToLower(trim(explode(';', $contentType, 2)[0], " \t"));
+
+        return $mediaType === 'application/x-www-form-urlencoded';
     }
 
     /**
