@@ -5,6 +5,10 @@
 * Dropped support for PHP 7
 * Require `guzzlehttp/guzzle` ^9.0, `guzzlehttp/promises` ^4.0, and `guzzlehttp/psr7` ^4.0
 
+## 1.0.3 - Upcoming
+
+* Fixed signatures for URIs with a fragment, user info, or an empty path
+
 ## 1.0.2 - 2026-11-22
 
 * Fixed the `query` request method replacing a custom `Host` header
