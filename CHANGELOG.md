@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## 1.0.3 - Upcoming
+## 1.0.3 - 2026-12-26
 
 * Fixed signatures for URIs with a fragment, user info, or an empty path
 * Fixed form bodies on retried requests and from non-seekable streams
