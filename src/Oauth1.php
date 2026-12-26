@@ -279,8 +279,7 @@ class Oauth1
                 $signature = self::signUsingRsaSha1($baseString, $config);
                 break;
             case Oauth1::SIGNATURE_METHOD_PLAINTEXT:
-                $signature = self::signUsingPlaintext($baseString);
-                break;
+                return self::createSigningKey($config);
             default:
                 throw new \RuntimeException(\sprintf('Unknown signature method: %s', DiagnosticValue::escape((string) $config['signature_method'])));
         }
@@ -400,12 +399,7 @@ class Oauth1
         #[\SensitiveParameter]
         array $config
     ): string {
-        $key = rawurlencode($config['consumer_secret']).'&';
-        if (isset($config['token_secret'])) {
-            $key .= rawurlencode($config['token_secret']);
-        }
-
-        return hash_hmac($algo, $baseString, $key, true);
+        return hash_hmac($algo, $baseString, self::createSigningKey($config), true);
     }
 
     /**
@@ -453,9 +447,14 @@ class Oauth1
         return $signature;
     }
 
-    private static function signUsingPlaintext(string $baseString): string
-    {
-        return $baseString;
+    /**
+     * @param array $config Configuration settings for this request
+     */
+    private static function createSigningKey(
+        #[\SensitiveParameter]
+        array $config
+    ): string {
+        return rawurlencode($config['consumer_secret']).'&'.rawurlencode($config['token_secret'] ?? '');
     }
 
     /**

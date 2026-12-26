@@ -402,6 +402,8 @@ class Oauth1Test extends TestCase
     public function testSignsPlainText(): void
     {
         $config = $this->config;
+        $config['consumer_secret'] = 'a&b';
+        $config['token_secret'] = 'c d';
         $config['signature_method'] = Oauth1::SIGNATURE_METHOD_PLAINTEXT;
 
         $container = [];
@@ -414,7 +416,7 @@ class Oauth1Test extends TestCase
 
         $this->assertTrue($request->hasHeader('Authorization'));
         $this->assertThat($request->getHeader('Authorization')[0], Assert::stringContains('oauth_signature_method="PLAINTEXT"', false), '');
-        $this->assertThat($request->getHeader('Authorization')[0], Assert::stringContains('oauth_signature="', false), '');
+        $this->assertThat($request->getHeader('Authorization')[0], Assert::stringContains('oauth_signature="a%2526b%26c%2520d"', false), '');
     }
 
     public function testSignsOauthRequestsInHeader(): void
