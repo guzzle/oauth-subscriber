@@ -4,6 +4,7 @@
 
 * Dropped support for PHP 7
 * Require `guzzlehttp/guzzle` ^9.0, `guzzlehttp/promises` ^4.0, and `guzzlehttp/psr7` ^4.0
+* Changed `PLAINTEXT` signatures to send the consumer and token secrets
 
 ## 1.0.3 - Upcoming
 

@@ -19,6 +19,14 @@ If your application still supports PHP 7.4, or still uses Guzzle 8, Guzzle
 Promises 3, or Guzzle PSR-7 3, continue using Guzzle OAuth Subscriber 1.x until
 your minimum requirements are raised.
 
+#### PLAINTEXT Signatures
+
+The `PLAINTEXT` signature method now sends the consumer secret and the token
+secret as the signature, as RFC 5849 section 3.4.4 requires. It previously sent
+the Base64-encoded signature base string. Because the secrets are now part of
+the request, use `PLAINTEXT` only over TLS and keep the `Authorization` header,
+or the query string with the `query` request method, out of logs.
+
 0.9 to 1.0
 ----------
 

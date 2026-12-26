@@ -135,8 +135,7 @@ $response = $client->get('resource', [
 
 Only `token` and `token_secret` are supported in the per-request `oauth` option.
 Unknown `oauth` keys are ignored. Pass both values when switching to a different
-credential pair because `token_secret` affects the signature but is never sent
-as an OAuth parameter.
+credential pair because `token_secret` affects HMAC and `PLAINTEXT` signatures.
 
 Client default request options are honored. If a client has a default `oauth`
 array, a request-level `oauth` array replaces that default array. Set request
@@ -180,7 +179,7 @@ The `Oauth1` constructor accepts these options:
 | `consumer_key` | OAuth consumer key. | `anonymous` |
 | `consumer_secret` | OAuth consumer secret used to sign requests. | `anonymous` |
 | `token` | OAuth token sent as `oauth_token` when set. | Not set |
-| `token_secret` | OAuth token secret used for HMAC signatures when set. This value is not sent. | Not set |
+| `token_secret` | OAuth token secret used for HMAC and `PLAINTEXT` signatures when set. Only `PLAINTEXT` sends it. | Not set |
 | `callback` | OAuth callback sent as `oauth_callback` when set. | Not set |
 | `verifier` | OAuth verifier sent as `oauth_verifier` when set. | Not set |
 | `version` | OAuth version sent as `oauth_version`. | `1.0` |
@@ -246,8 +245,8 @@ $response = $client->get('resource', ['auth' => 'oauth']);
 
 ### PLAINTEXT
 
-`PLAINTEXT` uses the prepared OAuth signature base string as the signature
-input. Use it only when required by the service and only over TLS.
+`PLAINTEXT` sends `consumer_secret` and, when set, `token_secret` as the
+signature. Use it only when required by the service and only over TLS.
 
 ```php
 $middleware = new Oauth1([
@@ -262,7 +261,8 @@ $middleware = new Oauth1([
 ## Secret Handling and Retries
 
 OAuth credentials are secrets. Avoid logging request options that contain
-`oauth`, `consumer_secret`, `token`, or `token_secret` values.
+`oauth`, `consumer_secret`, `token`, or `token_secret` values. With `PLAINTEXT`,
+avoid logging the signed request too.
 
 For signed requests, the middleware removes the per-request `oauth` option
 before passing the request to the next handler, but custom middleware that runs
