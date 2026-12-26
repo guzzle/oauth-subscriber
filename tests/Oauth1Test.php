@@ -252,6 +252,36 @@ class Oauth1Test extends TestCase
         );
     }
 
+    /**
+     * @dataProvider equivalentUriProvider
+     */
+    public function testSignsUriAsSent(string $uri): void
+    {
+        $oauth = new Oauth1($this->config);
+        $params = [
+            'oauth_consumer_key' => 'foo',
+            'oauth_nonce' => self::NONCE,
+            'oauth_signature_method' => Oauth1::SIGNATURE_METHOD_HMAC,
+            'oauth_timestamp' => self::TIMESTAMP,
+            'oauth_token' => 'count',
+            'oauth_version' => '1.0',
+        ];
+
+        $this->assertSame(
+            'DRFcNwjEMyRT5cchU/g9UV4D6rQ=',
+            $oauth->getSignature(new Request('GET', $uri), $params)
+        );
+    }
+
+    public static function equivalentUriProvider(): array
+    {
+        return [
+            'fragment' => ['https://httpbin.org/?foo=bar#fragment'],
+            'user info' => ['https://user:pass@httpbin.org/?foo=bar'],
+            'empty path' => ['https://httpbin.org?foo=bar'],
+        ];
+    }
+
     public function testSignsBareQueryStringParametersAsEmptyValues(): void
     {
         $oauth = new Oauth1($this->config);
